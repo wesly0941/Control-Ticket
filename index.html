@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IPOSTEL • Control de Tickets Navidad 2026 PRO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- SheetJS (.xlsx / .csv) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- jsPDF + AutoTable -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="top-tricolor"></div>
+
+  <!-- HERO INSTITUCIONAL NAVIDEÑO -->
+  <header class="hero-header">
+    <canvas id="snowCanvas"></canvas>
+    <div class="container">
+      <!-- Barra Superior de Estado y Controles -->
+      <div class="hero-utility-bar">
+        <div class="live-status-cluster">
+          <span class="glass-pill">
+            <span class="pulse-dot"></span>
+            Sistema Activo en Línea Local
+          </span>
+          <span class="glass-pill gold-pill clickable" onclick="promptChangeOperator()" title="Clic para cambiar el operador o mesa de taquilla">
+            👤 Operador: <strong id="headerOperatorName">Taquilla Principal</strong> ✎
+          </span>
+        </div>
+        <div class="utility-actions">
+          <button class="icon-toggle active" id="btnSoundToggle" onclick="toggleSound()" title="Activar/Silenciar alertas de audio">🔊 Sonido</button>
+          <button class="icon-toggle active" id="btnSnowToggle" onclick="toggleSnow()" title="Activar/Pausar efecto navideño">❄️ Nieve</button>
+          <button class="icon-toggle" id="btnThemeToggle" onclick="toggleTheme()" title="Cambiar entre modo claro y oscuro">🌙 Oscuro</button>
+          <button class="icon-toggle monitor-btn" onclick="openMonitorMode()" title="Abrir pantalla completa para televisor o proyector">📺 Modo Monitor</button>
+        </div>
+      </div>
+
+      <!-- Marca + Título + Reloj en Vivo -->
+      <div class="header-main">
+        <div class="brand-cluster">
+          <div class="logo-official-box" title="IPOSTEL • El Correo de Venezuela">
+            <img id="officialEventLogo" src="img/logo-ipostel.jpg" alt="IPOSTEL • El Correo de Venezuela" />
+          </div>
+
+          <div class="title-block">
+            <span class="eyebrow-festive">✦ <span id="heroEyebrow">Celebración Navideña Venezolana 2026</span></span>
+            <h1 id="heroTitle">Control de Tickets y Comedor • IPOSTEL</h1>
+            <div class="subtitle-meta">
+              <span id="heroDateText">Martes, 15 de Diciembre 2026</span>
+              <span class="dot-sep"></span>
+              <span id="heroDishText">Plato Navideño Institucional</span>
+              <span class="dot-sep"></span>
+              <span>Despacho Digital y Control de Comedor</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-clock-box">
+          <div class="clock-time" id="liveClockTime">00:00:00</div>
+          <div class="clock-date" id="liveClockDate">Cargando fecha...</div>
+          <div class="shift-live-tag" id="liveShiftIndicator">🎄 Turno 1 • 11:00 a.m.</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- NAVEGACIÓN PRINCIPAL POR PESTAÑAS -->
+    <div class="nav-tabs-wrap">
+      <nav class="nav-tabs" role="tablist">
+        <button class="tab-btn active" data-tab="despacho" onclick="switchTab('despacho')">
+          🎟️ Taquilla y Despacho <span class="tab-badge" id="tabBadgePendientes">0</span>
+        </button>
+        <button class="tab-btn" data-tab="analitica" onclick="switchTab('analitica')">
+          📊 Analítica y Turnos <span class="tab-badge">11</span>
+        </button>
+        <button class="tab-btn" data-tab="historial" onclick="switchTab('historial')">
+          🕒 Historial y Auditoría <span class="tab-badge" id="tabBadgeLog">0</span>
+        </button>
+        <button class="tab-btn" data-tab="config" onclick="switchTab('config')">
+          ⚙️ Ajustes
+        </button>
+      </nav>
+
+      <div class="toolbar-cluster">
+        <button class="btn btn-pine" onclick="openSecurityModal('import_excel')" title="Cargar nómina completa desde Excel (requiere clave maestra)">📥 Cargar Nómina</button>
+        <button class="btn btn-gold" onclick="openWorkerModal()">➕ Nuevo / Invitado</button>
+        <button class="btn btn-crimson" onclick="generateStatisticalPDF()">📄 PDF Gerencial</button>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 1: TAQUILLA Y DESPACHO ==================== -->
+    <section id="tab-despacho" class="tab-pane active">
+      <!-- 5 KPIs Ejecutivos -->
+      <div class="kpi-grid">
+        <article class="kpi-card" style="--accent-bar: var(--pine);">
+          <div class="kpi-top">
+            <span class="kpi-label">Nómina Total</span>
+            <span class="kpi-icon" style="background:var(--surface-hover);">👥</span>
+          </div>
+          <div class="kpi-value mono" id="kpiTotal">0</div>
+          <div class="kpi-footer">
+            <span id="kpiDireccionesCount">0 direcciones</span>
+            <span id="kpiInvitadosCount">0 adicionales</span>
+          </div>
+        </article>
+
+        <article class="kpi-card" style="--accent-bar: #10B981;">
+          <div class="kpi-top">
+            <span class="kpi-label">Tickets Entregados</span>
+            <span class="kpi-icon" style="background:var(--success-bg); color:var(--success);">✓</span>
+          </div>
+          <div class="kpi-value mono" id="kpiEntregados" style="color: var(--success);">0</div>
+          <div class="progress-bar">
+            <div class="progress-bar-fill" id="progressEntregados" style="width: 0%;"></div>
+          </div>
+          <div class="kpi-footer">
+            <span id="kpiPctEntregados">0.0% completado</span>
+            <span id="kpiCorrelativoNext" class="mono">#NAV-0001</span>
+          </div>
+        </article>
+
+        <article class="kpi-card" style="--accent-bar: #D97706;">
+          <div class="kpi-top">
+            <span class="kpi-label">Pendientes</span>
+            <span class="kpi-icon" style="background:var(--warning-bg); color:var(--warning);">⏳</span>
+          </div>
+          <div class="kpi-value mono" id="kpiPendientes" style="color: var(--warning);">0</div>
+          <div class="kpi-footer">
+            <span id="kpiPctPendientes">100.0% restante</span>
+            <span>Por retirar</span>
+          </div>
+        </article>
+
+        <article class="kpi-card" style="--accent-bar: var(--crimson);">
+          <div class="kpi-top">
+            <span class="kpi-label">Última Entrega Real</span>
+            <span class="kpi-icon" style="background:var(--danger-bg); color:var(--crimson);">🎄</span>
+          </div>
+          <div class="kpi-value mono" id="kpiUltimoHora" style="font-size:1.38rem; padding-top:0.15rem;">—</div>
+          <div class="kpi-footer">
+            <span id="kpiUltimoNombre" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:190px;">Sin entregas aún</span>
+          </div>
+        </article>
+
+        <article class="kpi-card" style="--accent-bar: var(--gold);">
+          <div class="kpi-top">
+            <span class="kpi-label">Ritmo Taquilla</span>
+            <span class="kpi-icon" style="background:var(--gold-soft); color:var(--warning);">⚡</span>
+          </div>
+          <div class="kpi-value mono" id="kpiRitmo">0 <span style="font-size:0.85rem; font-weight:700; color:var(--muted);">/15m</span></div>
+          <div class="kpi-footer">
+            <span id="kpiTurnoActivoMini">Turno 1: 0/0</span>
+            <span style="cursor:pointer; color:var(--pine); font-weight:700;" onclick="switchTab('analitica')">Ver turnos →</span>
+          </div>
+        </article>
+      </div>
+
+      <!-- CENTRO DE DESPACHO EXPRESS -->
+      <section class="dispatch-panel">
+        <div class="dispatch-header">
+          <div class="dispatch-title">
+            <h2>🪪 Centro de Despacho Express</h2>
+            <span class="kbd-hint">F2 Enfocar</span>
+            <span class="kbd-hint">Esc Limpiar</span>
+          </div>
+          <div class="dispatch-toggles">
+            <label class="switch-label" title="Al escribir una cédula exacta y pulsar Enter, entrega automáticamente sin pasos extra">
+              <input type="checkbox" class="switch-input" id="rapidModeToggle" />
+              <span class="switch-track"></span>
+              ⚡ Modo Ráfaga (Enter = Entregar)
+            </label>
+          </div>
+        </div>
+
+        <div class="lookup-wrapper">
+          <div class="lookup-input-wrap">
+            <span class="lookup-icon">🔍</span>
+            <input type="text" id="cedulaLookupInput" class="cedula-input-box"
+              placeholder="Escribe cédula (ej. 14551754) o busca por apellidos/nombre..."
+              autocomplete="off" />
+            <div class="autocomplete-menu" id="autocompleteMenu"></div>
+          </div>
+          <button class="btn btn-pine btn-lg" onclick="buscarPorCedula()">Buscar</button>
+          <button class="btn btn-outline btn-lg" onclick="limpiarConsultaCedula()">Limpiar</button>
+        </div>
+
+        <!-- Banner Alerta Anti-Duplicado -->
+        <div class="duplicate-banner" id="duplicateBanner">
+          <span id="duplicateBannerText">⚠️ ALERTA: Este trabajador ya retiró su ticket.</span>
+          <button class="btn btn-sm btn-outline" onclick="document.getElementById('duplicateBanner').classList.remove('active')">Entendido</button>
+        </div>
+
+        <!-- Ficha Detallada del Trabajador -->
+        <div class="worker-ficha" id="workerFichaCard">
+          <div class="ficha-header-strip">
+            <div class="ficha-person-title">
+              <div class="avatar-initials" id="fichaAvatar">IP</div>
+              <div>
+                <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                  <strong id="fichaNombre" style="font-size:1.1rem; color:var(--text);">—</strong>
+                  <span id="fichaGuestBadge" class="pill-status pill-guest" style="display:none;">★ Adicional / Invitado</span>
+                </div>
+                <div style="font-size:0.82rem; color:var(--muted); margin-top:0.1rem;">
+                  Cédula: <strong class="mono" id="fichaCedula" style="color:var(--text);">—</strong>
+                  &nbsp;•&nbsp; Ticket: <strong class="mono" id="fichaTicketNum" style="color:var(--gold-dark);">Sin asignar</strong>
+                </div>
+              </div>
+            </div>
+            <div id="fichaEstadoBadge"></div>
+          </div>
+
+          <div class="ficha-grid">
+            <div class="ficha-item">
+              <small>Dirección Administrativa</small>
+              <strong id="fichaDireccion">—</strong>
+            </div>
+            <div class="ficha-item">
+              <small>Ubicación / Gerencia</small>
+              <strong id="fichaUbicacion">—</strong>
+            </div>
+            <div class="ficha-item">
+              <small>Cargo</small>
+              <strong id="fichaCargo">—</strong>
+            </div>
+            <div class="ficha-item">
+              <small>Tipo de Nómina</small>
+              <strong id="fichaNomina">—</strong>
+            </div>
+            <div class="ficha-item">
+              <small>Turno y Horario Comedor</small>
+              <strong id="fichaTurno">—</strong>
+            </div>
+          </div>
+
+          <!-- Opciones de Entrega (Tercero / Observación) -->
+          <div class="ficha-extra-row" id="fichaExtraInputs">
+            <div class="field">
+              <label for="fichaTerceroInput">Retirado por Tercero / Autorizado (Opcional)</label>
+              <input type="text" id="fichaTerceroInput" class="control" placeholder="Ej: Retira Carlos Pérez (V-12345678)" />
+            </div>
+            <div class="field">
+              <label for="fichaNotaInput">Observación / Nota Especial (Opcional)</label>
+              <input type="text" id="fichaNotaInput" class="control" placeholder="Ej: Para llevar, dieta especial, enlace..." />
+            </div>
+          </div>
+
+          <div class="ficha-actions">
+            <div id="fichaDetalleEntrega" style="font-size:0.83rem; color:var(--text-2); font-weight:600;"></div>
+            <div id="fichaBotonAccion" style="display:flex; gap:0.5rem; flex-wrap:wrap;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FEED EN VIVO DE ÚLTIMAS ENTREGAS -->
+      <div class="recent-feed" id="recentFeedBar">
+        <span class="recent-feed-label"><span class="pulse-dot"></span> Últimas entregas:</span>
+        <div id="recentFeedItems" style="display:flex; gap:0.5rem; align-items:center;">
+          <span style="font-size:0.78rem; color:var(--muted);">Aún no se registran entregas en esta jornada.</span>
+        </div>
+      </div>
+
+      <!-- TOOLBAR EXCEL Y EXPORTACIÓN -->
+      <section class="toolbar-panel">
+        <div class="toolbar-cluster">
+          <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleExcelUpload(event)" />
+          <button class="btn btn-pine" onclick="openSecurityModal('import_excel')" title="Requiere clave de administrador">
+            🔒 Cargar Nómina Completa (.xlsx)
+          </button>
+          <button class="btn btn-outline" onclick="downloadExcelTemplate()" title="Descargar formato oficial Excel admitido por el sistema">
+            📋 Descargar Formato Excel (.xlsx)
+          </button>
+        </div>
+
+        <div class="toolbar-cluster">
+          <button class="btn btn-outline" onclick="exportExcel('entregados')">
+            📗 Entregados (<span id="btnCountEnt">0</span>)
+          </button>
+          <button class="btn btn-outline" onclick="exportExcel('pendientes')">
+            📙 Pendientes (<span id="btnCountPen">0</span>)
+          </button>
+          <button class="btn btn-outline" onclick="exportExcelMultiSheet()">
+            📊 Excel Gerencial Multi-Hoja
+          </button>
+        </div>
+      </section>
+
+      <!-- FILTROS AVANZADOS DE TABLA -->
+      <section class="search-panel">
+        <div class="search-grid">
+          <div class="field">
+            <label for="searchInput">Filtrar Listado General</label>
+            <input type="text" id="searchInput" class="control" placeholder="Cédula, nombre, ubicación, cargo o nota..." autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="filterDireccion">Dirección / Unidad</label>
+            <select id="filterDireccion" class="control"><option value="">Todas las Direcciones</option></select>
+          </div>
+          <div class="field">
+            <label for="filterTurno">Turno Comedor</label>
+            <select id="filterTurno" class="control"><option value="">Todos los Turnos</option></select>
+          </div>
+          <div class="field">
+            <label for="filterNomina">Tipo de Nómina</label>
+            <select id="filterNomina" class="control"><option value="">Todas las Nóminas</option></select>
+          </div>
+          <div class="field">
+            <label for="filterEstado">Estado</label>
+            <select id="filterEstado" class="control">
+              <option value="">Todos</option>
+              <option value="PENDIENTE">Pendientes</option>
+              <option value="ENTREGADO">Entregados</option>
+              <option value="CON_NOTA">Con Tercero / Nota</option>
+              <option value="INVITADO">Adicionales / Invitados</option>
+            </select>
+          </div>
+          <div class="field">
+            <button class="btn btn-outline" style="height:39px; width:100%;" onclick="resetFilters()">Limpiar</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- BARRA DE ACCIONES MASIVAS -->
+      <div class="bulk-bar" id="bulkActionBar">
+        <div style="display:flex; align-items:center; gap:0.6rem; font-weight:700; font-size:0.88rem;">
+          <span>☑️ <strong id="bulkSelectedCount">0</strong> trabajadores seleccionados</span>
+        </div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button class="btn btn-sm btn-gold" onclick="bulkToggleTickets(true)">🎟️ Entregar Seleccionados</button>
+          <button class="btn btn-sm btn-crimson" onclick="bulkToggleTickets(false)">↩ Anular Seleccionados</button>
+          <button class="btn btn-sm btn-outline" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.3);" onclick="clearBulkSelection()">Cancelar</button>
+        </div>
+      </div>
+
+      <!-- TABLA PRINCIPAL -->
+      <section class="table-panel">
+        <div class="table-topbar">
+          <div>
+            <strong id="tableResultCount" style="font-size:0.9rem;">Mostrando 0 trabajadores</strong>
+            <span style="font-size:0.76rem; color:var(--muted); margin-left:0.5rem;">• Clic en encabezados para ordenar</span>
+          </div>
+          <div style="display:flex; gap:0.55rem; align-items:center;">
+            <label style="font-size:0.76rem; font-weight:700; color:var(--muted);">Mostrar:</label>
+            <select id="pageSizeSelect" class="control" style="padding:0.32rem 0.58rem; width:auto; font-size:0.8rem;">
+              <option value="25">25</option>
+              <option value="50" selected>50</option>
+              <option value="100">100</option>
+              <option value="9999">Todos</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:36px;"><input type="checkbox" id="selectAllPageCheckbox" onchange="toggleSelectAllPage(this.checked)" title="Seleccionar página actual" /></th>
+                <th class="sortable" onclick="sortBy('cedula')">Cédula <span id="sort-cedula"></span></th>
+                <th class="sortable" onclick="sortBy('nombre')">Apellidos y Nombres <span id="sort-nombre"></span></th>
+                <th class="sortable" onclick="sortBy('direccion')">Dirección / Ubicación <span id="sort-direccion"></span></th>
+                <th>Cargo / Nómina</th>
+                <th class="sortable" onclick="sortBy('turno')">Turno <span id="sort-turno"></span></th>
+                <th class="sortable" onclick="sortBy('entregado')">Estado <span id="sort-entregado"></span></th>
+                <th class="sortable" onclick="sortBy('entregado_ts')">Ticket / Hora <span id="sort-entregado_ts"></span></th>
+                <th style="text-align:right;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="workersTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="pagination-footer">
+          <div id="paginationInfo">Página 1 de 1</div>
+          <div style="display:flex; gap:0.4rem;">
+            <button class="btn btn-sm btn-outline" id="btnPrevPage" onclick="changePage(-1)">← Anterior</button>
+            <button class="btn btn-sm btn-outline" id="btnNextPage" onclick="changePage(1)">Siguiente →</button>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ==================== TAB 2: ANALÍTICA Y TURNOS ==================== -->
+    <section id="tab-analitica" class="tab-pane">
+      <!-- Tablero de los 11 Turnos de Comedor -->
+      <div class="section-card">
+        <div class="section-head">
+          <h3>🍽️ Control de Comedor por Turnos (11:00 a.m. – 02:40 p.m.)</h3>
+          <span>Haz clic en cualquier turno para filtrar el listado en Taquilla</span>
+        </div>
+        <div class="turnos-grid" id="turnosBoardGrid"></div>
+      </div>
+
+      <!-- Fila 1 de Gráficos: Todas las Direcciones (Horizontal) + Dona Estado -->
+      <div class="analytics-2col">
+        <article class="section-card" style="margin-bottom:0;">
+          <div class="section-head">
+            <h3>🏢 Avance por Dirección Administrativa (18 Unidades)</h3>
+            <span>Entregados vs Pendientes</span>
+          </div>
+          <div class="chart-box-tall">
+            <canvas id="chartDirecciones"></canvas>
+          </div>
+        </article>
+
+        <div style="display:flex; flex-direction:column; gap:1.2rem;">
+          <article class="section-card" style="margin-bottom:0; flex:1;">
+            <div class="section-head">
+              <h3>🎯 Cumplimiento General</h3>
+              <span id="chartPctBadge" class="mono">0.0%</span>
+            </div>
+            <div class="chart-box" style="height:215px;">
+              <canvas id="chartEstado"></canvas>
+            </div>
+          </article>
+
+          <article class="section-card" style="margin-bottom:0; flex:1;">
+            <div class="section-head">
+              <h3>📑 Avance por Tipo de Nómina</h3>
+              <span>Distribución institucional</span>
+            </div>
+            <div class="chart-box" style="height:215px;">
+              <canvas id="chartNomina"></canvas>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Fila 2 de Gráficos: Avance por Turno + Flujo Horario -->
+      <div class="analytics-equal">
+        <article class="section-card" style="margin-bottom:0;">
+          <div class="section-head">
+            <h3>⏱️ Ocupación por Turno de Comedor</h3>
+            <span>Turno 1 al Turno 11</span>
+          </div>
+          <div class="chart-box">
+            <canvas id="chartTurnos"></canvas>
+          </div>
+        </article>
+
+        <article class="section-card" style="margin-bottom:0;">
+          <div class="section-head">
+            <h3>📈 Curva de Entregas por Franja Horaria</h3>
+            <span>Afluencia real registrada</span>
+          </div>
+          <div class="chart-box">
+            <canvas id="chartFlujo"></canvas>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: HISTORIAL Y AUDITORÍA ==================== -->
+    <section id="tab-historial" class="tab-pane">
+      <div class="section-card">
+        <div class="section-head">
+          <div>
+            <h3>🕒 Bitácora Cronológica de Auditoría</h3>
+            <span>Registro trazable de cada entrega, anulación, alta de personal e importación</span>
+          </div>
+          <div class="toolbar-cluster">
+            <input type="text" id="auditSearchInput" class="control" style="width:240px;" placeholder="Buscar en bitácora..." oninput="renderAuditLog()" />
+            <select id="auditActionFilter" class="control" style="width:180px;" onchange="renderAuditLog()">
+              <option value="">Todas las Acciones</option>
+              <option value="ENTREGA">Entregas</option>
+              <option value="ANULACION">Anulaciones</option>
+              <option value="NUEVO">Nuevos Registros</option>
+              <option value="EDICION">Ediciones</option>
+              <option value="SISTEMA">Importaciones / Reinicios</option>
+            </select>
+            <button class="btn btn-outline" onclick="exportAuditExcel()">📥 Exportar Bitácora</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha / Hora</th>
+                <th>Acción</th>
+                <th>Ticket #</th>
+                <th>Cédula</th>
+                <th>Trabajador / Detalle</th>
+                <th>Operador / Mesa</th>
+              </tr>
+            </thead>
+            <tbody id="auditTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: AJUSTES ==================== -->
+    <section id="tab-config" class="tab-pane">
+      <div class="settings-grid">
+        <!-- Identidad y Parámetros del Evento -->
+        <div class="section-card">
+          <div class="section-head">
+            <h3>🎄 Identidad del Evento y Mesa de Taquilla</h3>
+            <span>Se refleja en cabecera, monitor y reporte PDF</span>
+          </div>
+          <div class="settings-form-grid">
+            <div class="field" style="grid-column: 1 / -1;">
+              <label for="cfgEventTitle">Título Principal</label>
+              <input type="text" id="cfgEventTitle" class="control" />
+            </div>
+            <div class="field">
+              <label for="cfgEyebrow">Antetítulo Festivo</label>
+              <input type="text" id="cfgEyebrow" class="control" />
+            </div>
+            <div class="field">
+              <label for="cfgOperator">Operador / Nombre de Mesa</label>
+              <input type="text" id="cfgOperator" class="control" />
+            </div>
+            <div class="field">
+              <label for="cfgDateText">Fecha Mostrada</label>
+              <input type="text" id="cfgDateText" class="control" />
+            </div>
+            <div class="field">
+              <label for="cfgDishText">Descripción del Beneficio / Plato</label>
+              <input type="text" id="cfgDishText" class="control" />
+            </div>
+          </div>
+          <div style="margin-top:1rem; display:flex; gap:0.55rem; flex-wrap:wrap;">
+            <button class="btn btn-pine" onclick="saveEventConfig()">💾 Guardar Configuración</button>
+          </div>
+        </div>
+
+        <!-- Atajos de Teclado y Guía Rápida -->
+        <div class="section-card">
+          <div class="section-head">
+            <h3>⌨️ Atajos de Teclado de Taquilla</h3>
+            <span>Máxima velocidad en fila</span>
+          </div>
+          <div style="display:grid; gap:0.55rem; font-size:0.84rem;">
+            <div style="display:flex; justify-content:space-between; padding-bottom:0.45rem; border-bottom:1px solid var(--border);">
+              <span>Enfocar buscador de cédula</span>
+              <span class="kbd-hint">F2</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding-bottom:0.45rem; border-bottom:1px solid var(--border);">
+              <span>Navegar sugerencias de autocompletado</span>
+              <span><span class="kbd-hint">↑</span> <span class="kbd-hint">↓</span> + <span class="kbd-hint">Enter</span></span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding-bottom:0.45rem; border-bottom:1px solid var(--border);">
+              <span>Limpiar consulta o cerrar modal</span>
+              <span class="kbd-hint">Esc</span>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+              <span>Entrega inmediata al pulsar Enter</span>
+              <span>Activar <strong>⚡ Modo Ráfaga</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Carga de Nómina Completa (Protegida con Clave) -->
+        <div class="section-card" style="grid-column: 1 / -1; border-left: 4px solid var(--pine);">
+          <div class="section-head">
+            <h3>📂 Carga de Nómina Completa en Excel (Protegida con Clave)</h3>
+            <span>Formato oficial admitido: .xlsx / .xls / .csv</span>
+          </div>
+          <p style="font-size:0.83rem; color:var(--text-2); margin-bottom:0.85rem;">
+            Sube la nómina completa en Excel (una sola hoja o varias hojas por Dirección; las hojas con "Resumen" se omiten automáticamente). Columnas admitidas:
+            <strong class="mono" style="font-size:0.78rem;">Cédula</strong> (obligatoria),
+            <strong class="mono" style="font-size:0.78rem;">Apellidos y Nombres</strong> (obligatoria),
+            <strong class="mono" style="font-size:0.78rem;">Dirección</strong>,
+            <strong class="mono" style="font-size:0.78rem;">Ubicación</strong>,
+            <strong class="mono" style="font-size:0.78rem;">Cargo</strong>,
+            <strong class="mono" style="font-size:0.78rem;">Tipo de Nómina</strong>,
+            <strong class="mono" style="font-size:0.78rem;">Turno</strong> y
+            <strong class="mono" style="font-size:0.78rem;">Horario</strong>.
+          </p>
+          <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+            <button class="btn btn-pine" onclick="openSecurityModal('import_excel')">🔒 Cargar Nómina Completa (.xlsx)</button>
+            <button class="btn btn-gold" onclick="downloadExcelTemplate()">📋 Descargar Formato Excel Admitido (.xlsx)</button>
+          </div>
+        </div>
+
+        <!-- Zona de Seguridad -->
+        <div class="section-card danger-zone" style="grid-column: 1 / -1;">
+          <div class="section-head">
+            <h3 style="color:var(--crimson);">🔐 Zona de Reinicio y Mantenimiento (Protegida con Clave)</h3>
+            <span>Solo administrador autorizado</span>
+          </div>
+          <p style="font-size:0.82rem; color:var(--text-2); margin-bottom:1rem;">
+            Usa estas opciones únicamente para reiniciar la jornada oficial a 0% o restaurar los 702 registros originales. Ambas acciones requieren clave maestra de administrador.
+          </p>
+          <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+            <button class="btn btn-crimson" onclick="openSecurityModal('reset')">🔄 Reiniciar Solo Entregas (0%)</button>
+            <button class="btn btn-outline" style="border-color:var(--crimson); color:var(--crimson);" onclick="openSecurityModal('restore')">♻️ Restaurar Nómina Original (702)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    IPOSTEL • Sistema PRO de Control de Tickets y Comedor Navideño 2026 • El Correo de Venezuela
+  </footer>
+
+  <!-- ==================== MODAL: AGREGAR / EDITAR TRABAJADOR ==================== -->
+  <div class="modal-backdrop" id="workerModalBackdrop">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 id="workerModalTitle">➕ Registrar Nuevo Trabajador / Invitado</h3>
+        <button class="icon-btn" onclick="closeModal('workerModalBackdrop')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="wmOriginalCedula" />
+        <div class="settings-form-grid">
+          <div class="field">
+            <label for="wmCedula">Cédula de Identidad *</label>
+            <input type="text" id="wmCedula" class="control mono" placeholder="Ej: 15222333" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label for="wmNomina">Tipo de Nómina</label>
+            <select id="wmNomina" class="control">
+              <option value="Invitado Especial">Invitado Especial</option>
+              <option value="Empleados Fijos">Empleados Fijos</option>
+              <option value="Empleados Contratados">Empleados Contratados</option>
+              <option value="Obreros Fijos">Obreros Fijos</option>
+              <option value="Obreros Contratados">Obreros Contratados</option>
+              <option value="Directivos">Directivos</option>
+              <option value="Alto Nivel">Alto Nivel</option>
+              <option value="Honorarios Profesionales">Honorarios Profesionales</option>
+            </select>
+          </div>
+          <div class="field" style="grid-column: 1 / -1;">
+            <label for="wmNombre">Apellidos y Nombres *</label>
+            <input type="text" id="wmNombre" class="control" placeholder="Ej: PEREZ GOMEZ, MARIA JOSE" />
+          </div>
+          <div class="field">
+            <label for="wmDireccion">Dirección / Unidad</label>
+            <input type="text" id="wmDireccion" class="control" list="direccionesDatalist" placeholder="Seleccione o escriba..." />
+            <datalist id="direccionesDatalist"></datalist>
+          </div>
+          <div class="field">
+            <label for="wmUbicacion">Ubicación / Gerencia</label>
+            <input type="text" id="wmUbicacion" class="control" placeholder="Ej: PRESIDENCIA" />
+          </div>
+          <div class="field">
+            <label for="wmCargo">Cargo</label>
+            <input type="text" id="wmCargo" class="control" placeholder="Ej: ANALISTA INTEGRAL" />
+          </div>
+          <div class="field">
+            <label for="wmTurno">Turno Comedor</label>
+            <select id="wmTurno" class="control" onchange="syncHorarioFromTurnoSelect()"></select>
+          </div>
+          <div class="field" style="grid-column: 1 / -1;" id="wmDeliverNowWrap">
+            <label class="switch-label">
+              <input type="checkbox" class="switch-input" id="wmDeliverNow" checked />
+              <span class="switch-track"></span>
+              🎟️ Entregar ticket inmediatamente al guardar
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="closeModal('workerModalBackdrop')">Cancelar</button>
+        <button class="btn btn-pine" onclick="saveWorkerFromModal()">💾 Guardar Registro</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CLAVE DE SEGURIDAD ADMINISTRADOR ==================== -->
+  <div class="modal-backdrop" id="securityModalBackdrop">
+    <div class="modal-dialog security-modal">
+      <div class="modal-head">
+        <h3 id="securityModalTitle">🔐 Autorización Requerida</h3>
+        <button class="icon-btn" onclick="closeModal('securityModalBackdrop')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="securityModalDesc" style="font-size:0.85rem; color:var(--text-2); margin-bottom:1rem;"></p>
+        <div id="securityImportOptions" style="display:none; margin-bottom:1rem; padding:0.75rem 0.9rem; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); gap:0.55rem; flex-direction:column;">
+          <label class="switch-label" style="font-size:0.8rem;">
+            <input type="checkbox" class="switch-input" id="importReplaceAllToggle" checked />
+            <span class="switch-track"></span>
+            Reemplazar nómina completa con el archivo nuevo
+          </label>
+          <label class="switch-label" style="font-size:0.8rem;">
+            <input type="checkbox" class="switch-input" id="importPreserveDeliveriesToggle" checked />
+            <span class="switch-track"></span>
+            Conservar entregas previas si la cédula coincide
+          </label>
+        </div>
+        <div class="field">
+          <label for="securityKeyInput">Clave Maestra de Administrador</label>
+          <input type="password" id="securityKeyInput" class="control mono" placeholder="Ingrese la clave secreta..." autocomplete="off" />
+        </div>
+        <div class="security-error-msg" id="securityErrorMsg">❌ Clave de seguridad incorrecta. Acceso denegado.</div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="closeModal('securityModalBackdrop')">Cancelar</button>
+        <button class="btn btn-crimson" onclick="executeProtectedAction()">🔓 Autorizar y Ejecutar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODO MONITOR / PROYECTOR ==================== -->
+  <div class="monitor-overlay" id="monitorOverlay">
+    <div class="monitor-top">
+      <div style="display:flex; align-items:center; gap:1.25rem;">
+        <img id="monitorLogoImg" src="img/logo-ipostel.jpg" style="max-height:66px; background:#fff; padding:6px 10px; border-radius:12px; display:block;" alt="Logo IPOSTEL" />
+        <div>
+          <div style="font-size:0.85rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:var(--gold-light);">✦ Celebración Navideña IPOSTEL 2026</div>
+          <div class="serif" style="font-size:2.4rem; font-weight:700; line-height:1.05;" id="monitorEventTitle">Control en Vivo de Comedor Navideño</div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:1.2rem;">
+        <div style="text-align:right;">
+          <div class="mono" id="monitorClock" style="font-size:2.3rem; font-weight:700; line-height:1;">00:00:00</div>
+          <div id="monitorShiftTag" style="color:var(--gold-light); font-weight:700; font-size:0.95rem; margin-top:0.2rem;">Turno 1</div>
+        </div>
+        <button class="btn btn-outline" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.3);" onclick="closeMonitorMode()">✕ Salir (Esc)</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="monitor-stats">
+        <div class="monitor-card">
+          <small>🎟️ Tickets Entregados</small>
+          <div class="monitor-big-num" id="monEntregados" style="color:#34D399;">0</div>
+        </div>
+        <div class="monitor-card">
+          <small>⏳ Pendientes</small>
+          <div class="monitor-big-num" id="monPendientes" style="color:#FBBF24;">0</div>
+        </div>
+        <div class="monitor-card">
+          <small>🎄 Avance Total</small>
+          <div class="monitor-big-num" id="monPorcentaje" style="color:var(--gold-light);">0.0%</div>
+        </div>
+      </div>
+
+      <div class="monitor-progress-wrap">
+        <div class="monitor-progress-fill" id="monProgressBar" style="width:0%;"></div>
+      </div>
+
+      <div class="monitor-ticker">
+        <div style="font-size:0.85rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:var(--gold-light);">
+          ✨ ¡Buen Provecho! Últimos Compañeros Atendidos en Comedor:
+        </div>
+        <div class="monitor-recent-list" id="monRecentList">
+          <span style="opacity:0.7;">Esperando primeras entregas...</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="text-align:center; font-family:'Cormorant Garamond',serif; font-size:1.45rem; color:var(--gold-light); padding-top:1rem;">
+      ✦ ¡Feliz Navidad y Próspero Año Nuevo 2027 les desea la familia IPOSTEL! ✦
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastContainer"></div>
+
+    <script src="js/assets.js"></script>
+  <script src="js/roster.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
